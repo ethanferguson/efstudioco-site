@@ -56,8 +56,9 @@ header.top nav a:hover { text-decoration: underline; text-underline-offset: 4px;
 /* Hero: product + buy box on the first screen */
 header.top { position: relative; background: var(--paper); }
 .hero { position: relative; padding: 0; display: grid; }
-.hero .media { position: relative; overflow: hidden; background: #d9cfbd; }
-.hero .media img { aspect-ratio: 5 / 4; max-height: 40svh; object-fit: cover; object-position: 50% 40%; }
+.hero .media { position: relative; overflow: hidden; background: #1c1814; aspect-ratio: 5 / 4; max-height: 40svh; width: 100%; container-type: size; }
+/* The wall keeps its own shape so the board stays in register, and is sized to cover the hero. */
+.hero .media .wall { position: absolute; left: 50%; top: 50%; width: max(100cqw, 132.97cqh); transform: translate(-50%, -50%); background: #1c1814; }
 .hero .media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .hero .copy { padding: 16px var(--m) 28px; }
 .hero h1 { font-size: clamp(32px, 9vw, 42px); line-height: 1.02; letter-spacing: -.04em; font-weight: 400; text-wrap: balance; margin: 8px 0 10px; }
@@ -74,8 +75,7 @@ header.top { position: relative; background: var(--paper); }
 .edno { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 @media (min-width: 800px) {
   .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); min-height: calc(100svh - 100px); max-height: 980px; }
-  .hero .media img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; max-height: none; }
-  .hero .media { min-height: 540px; }
+  .hero .media { min-height: 540px; aspect-ratio: auto; max-height: none; }
   .hero .copy { align-self: center; padding: 40px var(--edge) 40px clamp(28px, 4vw, 72px); max-width: calc(620px + var(--edge)); }
   .hero h1 { font-size: clamp(40px, 4.3vw, 64px); margin: 14px 0 16px; }
   .hero .sub { font-size: 16.5px; }
@@ -398,10 +398,11 @@ footer.end nav { display: flex; gap: 18px; }
 <!-- 1. HERO WITH BUY BOX: price, button and trust row on the first screen -->
 <section class="hero">
   <div class="media">
-    <picture>
-      <img src="assets/img/hero-poster-1280.webp" srcset="assets/img/hero-poster-800.webp 800w, assets/img/hero-poster-1280.webp 1280w" sizes="(min-width: 800px) 58vw, 100vw" width="1280" height="1024" alt="Ledger No. 1 on a wall in a reading corner at dusk, most of a month lit in warm circles with a few days missed" fetchpriority="high" decoding="async">
-    </picture>
-    <video id="heroVideo" muted loop playsinline preload="none" hidden></video>
+    <!-- The same live rendering as the Tide mode in "After dark" below -->
+    <div class="wall night">
+      <img src="assets/img/demo-wall-1400.webp" srcset="assets/img/demo-wall-800.webp 800w, assets/img/demo-wall-1400.webp 1400w" sizes="(min-width: 800px) 58vw, 100vw" width="1400" height="1053" alt="" fetchpriority="high" decoding="async">
+      <div class="board mini" id="heroBoard" role="img" aria-label="Ledger No. 1 on a wall after dark, playing Tide: slow currents of blue and white light across its circles"></div>
+    </div>
   </div>
   <div class="copy">
     <p class="label">Ledger No. 1 <span class="muted">/ A habit ledger in oak</span></p>
@@ -795,7 +796,7 @@ const SHIP = {
 const MEDIA = {
   // Base path of the hero loop: <base>-800 and <base>-1280, each as .webm and .mp4, with
   // assets/img/hero-poster-<size>.webp as its first frame (also the hero <img>). '' shows the still only.
-  heroVideo: 'assets/video/hero',
+  heroVideo: '',   // the hero plays the live Tide rendering for now; 'assets/video/hero' brings the filmed loop back (with its <video id="heroVideo">)
 };
 {
   const set = (sel, text) => $$(sel).forEach((el) => { el.textContent = text; });
@@ -1079,6 +1080,8 @@ function play(el, draw) {
   pieces.day = { day: true, draw: () => each((X, Y, x, y) => logged(cellOf(x, y)) ? [255, 244, 225] : [0, 0, 0]) };
   pieces.still = { draw: () => still || (still = pieces.nebula.draw(21).map((row) => row.map((c) => sc(c, .8)))) };
   const el = $('#artBoard'), bar = $('#modes'), wall = el.closest('.wall'), paint = makeBoard(el);
+  const heroEl = $('#heroBoard');
+  if (heroEl) { const heroPaint = makeBoard(heroEl); play(heroEl, (t) => heroPaint(pieces.tide.draw(t))); }
   const order = ['lava', 'tide', 'nebula', 'bloom', 'day', 'still'];
   let name = 'lava', picked = false, since = 0;
   const pick = (n) => { name = n; since = 0; wall.classList.toggle('night', !pieces[n].day); $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === n)); };
